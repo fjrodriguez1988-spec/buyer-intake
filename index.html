@@ -178,9 +178,11 @@ const STEPS = [
   {id:'whyMoving',t:'text',req:1,q:{en:'Out of curiosity, why are you looking to move?',es:'Por curiosidad, ¿por qué quieres mudarte?'}},
   {id:'inArea',t:'radio',req:1,opts:YN,q:{en:'Do you already live in the area where you want to buy?',es:'¿Ya vives en el área donde deseas comprar?'}},
   {id:'firstTime',t:'radio',req:1,opts:YN,q:{en:'Is this your first time buying a home?',es:'¿Es esta tu primera vez comprando una casa?'}},
-  {id:'financing',t:'radio',req:1,stack:1,opts:[O('Mortgage','Mortgage','Hipoteca (préstamo)'),O('Cash','Cash','Pagaré en efectivo'),O('Other','Other','Otro método de compra')],q:{en:'How will you be financing the purchase?',es:'¿Cómo vas a financiar la compra?'}},
-  {id:'preApproval',t:'radio',req:1,stack:1,showIf:['financing',['Mortgage','Other']],opts:[O('Yes','Yes, I am pre-approved','Sí, ya estoy preaprobado(a)'),O('No, have a lender','No, but I have a lender I want to work with','No, pero tengo un prestamista con quien quiero trabajar'),O('No, need a lender','No, connect me with your preferred lenders','No, conéctenme con sus prestamistas recomendados')],q:{en:'Have you been pre-approved?',es:'¿Has sido preaprobado(a)?'}},
+  {id:'financing',t:'radio',req:1,stack:1,opts:[O('Mortgage','Mortgage','Hipoteca (préstamo)'),O('Cash','Cash','Pagaré en efectivo'),O('Other','Other','Otro método de compra'),O('Not sure','Not sure yet, I want to explore my options','No estoy seguro(a), quiero conocer mis opciones')],q:{en:'How will you be financing the purchase?',es:'¿Cómo vas a financiar la compra?'}},
+  {id:'preApproval',t:'radio',req:1,stack:1,showIf:['financing',['Mortgage','Other','Not sure']],opts:[O('Yes','Yes, I am pre-approved','Sí, ya estoy preaprobado(a)'),O('No, have a lender','No, but I have a lender I want to work with','No, pero tengo un prestamista con quien quiero trabajar'),O('No, need a lender','No, connect me with your preferred lenders','No, conéctenme con sus prestamistas recomendados')],q:{en:'Have you been pre-approved?',es:'¿Has sido preaprobado(a)?'}},
   {id:'preApprovalDetails',t:'text',showIf:['preApproval','Yes'],q:{en:'What amount are you pre-approved for, and what will your down payment be?',es:'¿Por qué monto estás preaprobado(a) y de cuánto será tu enganche (pago inicial)?'}},
+  {id:'selfEmployed',t:'radio',only:'es',showIf:['financing',['Mortgage','Other','Not sure']],opts:YN,q:{en:'Do you own a business or work for yourself?',es:'¿Eres dueño(a) de un negocio o trabajas por cuenta propia?'},h:{en:'Optional. It helps us connect you with the right lender',es:'Opcional. Nos ayuda a conectarte con el prestamista correcto'}},
+  {id:'taxIdType',t:'radio',only:'es',stack:1,showIf:['preApproval',['No, have a lender','No, need a lender']],opts:[O('Social Security','Social Security number','Número de Seguro Social'),O('ITIN','ITIN','ITIN'),O('Prefer to talk','I would rather talk about it with you','Prefiero hablarlo contigo')],q:{en:'What type of number do you use to file taxes?',es:'¿Qué tipo de número usas para declarar impuestos?'},h:{en:'We do not ask for any number here. This only helps us connect you with the right lender',es:'No pedimos ningún número aquí. Solo nos ayuda a conectarte con el prestamista correcto'}},
   {id:'rentOrOwn',t:'radio',req:1,opts:[O('Rent','Rent','Rento'),O('Own','Own','Soy propietario(a)')],q:{en:'Do you currently rent or own?',es:'¿Actualmente rentas o eres propietario(a)?'}},
   {id:'needToSell',t:'radio',req:1,showIf:['rentOrOwn','Own'],opts:YN,q:{en:'Do you need to sell your current property?',es:'¿Necesitas vender tu propiedad actual?'}},
   {id:'listingAgreement',t:'radio',showIf:['needToSell','Yes'],opts:YN,q:{en:'Have you signed a listing agreement with an agent to sell it?',es:'¿Ya firmaste un contrato de venta con un agente?'}},
@@ -220,6 +222,7 @@ function setLang(l){
 }
 
 function visible(f){
+  if(f.only && f.only!==lang) return false;
   if(!f.showIf) return true;
   const v = ans[f.showIf[0]], need = f.showIf[1];
   return Array.isArray(need) ? need.includes(v) : v === need;
@@ -283,7 +286,7 @@ $('stepBox').addEventListener('change', e=>{
   const parents = new Set(STEPS[step].filter(f=>f.showIf).map(f=>f.showIf[0]));
   if(parents.has(name)){
     // clear answers of hidden dependents
-    STEPS[step].forEach(f=>{ if(f.showIf && !visible(f)) delete ans[f.id]; });
+    STEPS[step].forEach(f=>{ if((f.showIf||f.only) && !visible(f)) delete ans[f.id]; });
     render();
   }
 });
